@@ -1,0 +1,15 @@
+[project]
+name = "crash"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "duckdb>=1.4.3",
+    "folium>=0.20.0",
+    "geopandas>=1.1.1",
+    "jupyterlab>=4.5.1",
+    "pandas>=2.3.3",
+    "plotly>=6.5.0",
+    "xlrd>=2.0.2",
+]
