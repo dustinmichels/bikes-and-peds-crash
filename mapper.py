@@ -3,6 +3,8 @@ import geopandas as gpd
 import pandas as pd
 from folium.plugins import TimestampedGeoJson
 
+CATEGORIES = {"Pedestrian": "red", "Bicyclist": "blue", "Car-Car": "grey"}
+
 
 def get_centroid(gdf):
     """Get centroid of a GeoDataFrame by projecting to MA State Plane."""
@@ -68,5 +70,62 @@ def make_map(gdf, boundary_gdf=None):
         date_options="YYYY-MM-DD HH:mm:ss",
         time_slider_drag_update=True,
     ).add_to(m)
+
+    return m
+
+
+def make_map_categorized(gdf, boundary_gdf=None):
+    # Ensure your datetime column is in ISO format
+    gdf["Crash DateTime"] = pd.to_datetime(gdf["Crash DateTime"])
+
+    # Center map at boundary if provided, otherwise use crash data
+    if boundary_gdf is not None:
+        center = get_centroid(boundary_gdf)
+        zoom_start = 16  # Closer zoom for boundary
+    else:
+        center = [gdf.geometry.y.mean(), gdf.geometry.x.mean()]
+        zoom_start = 12
+
+    m = folium.Map(location=center, zoom_start=zoom_start)
+
+    # Add boundary polygon if provided
+    if boundary_gdf is not None:
+        folium.GeoJson(
+            boundary_gdf,
+            style_function=lambda x: {
+                "fillColor": "transparent",
+                "color": "blue",
+                "weight": 2,
+                "fillOpacity": 0.1,
+            },
+            name="Project Area",
+        ).add_to(m)
+
+    # Add points for each category
+    for category, color in CATEGORIES.items():
+        # Filter data for this category
+        category_gdf = gdf[gdf["User Category"] == category]
+
+        if len(category_gdf) > 0:
+            # Create feature group for this category
+            feature_group = folium.FeatureGroup(name=category)
+
+            # Add each point
+            for _, row in category_gdf.iterrows():
+                folium.CircleMarker(
+                    location=[row.geometry.y, row.geometry.x],
+                    radius=5,
+                    color=color,
+                    fill=True,
+                    fillColor=color,
+                    fillOpacity=0.6,
+                    opacity=0.8,
+                    popup=f"{category}<br>{row['Crash DateTime']}",
+                ).add_to(feature_group)
+
+            feature_group.add_to(m)
+
+    # Add layer control to toggle categories
+    folium.LayerControl().add_to(m)
 
     return m
