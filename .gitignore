@@ -1,4 +1,8 @@
+.DS_Store
+
 data/**
+**.csv
+**.ipynb_checkpoints
 
 # Python-generated files
 __pycache__/

@@ -1,6 +1,18 @@
 import folium
+import geopandas as gpd
 import pandas as pd
 from folium.plugins import TimestampedGeoJson
+
+
+def get_centroid(gdf):
+    """Get centroid of a GeoDataFrame by projecting to MA State Plane."""
+    # MA State Plane (NAD83) - EPSG:26986
+    gdf_projected = gdf.copy().to_crs(epsg=26986)
+    centroid = gdf_projected.geometry.centroid.iloc[0]
+    # Project back to WGS84 for folium
+    centroid_gdf = gpd.GeoDataFrame(geometry=[centroid], crs=26986)
+    centroid_wgs84 = centroid_gdf.to_crs(epsg=4326).geometry.iloc[0]
+    return [centroid_wgs84.y, centroid_wgs84.x]
 
 
 def make_map(gdf, boundary_gdf=None):
@@ -24,12 +36,13 @@ def make_map(gdf, boundary_gdf=None):
 
     # Center map at boundary if provided, otherwise use crash data
     if boundary_gdf is not None:
-        centroid = boundary_gdf.geometry.centroid.iloc[0]
-        center = [centroid.y, centroid.x]
+        center = get_centroid(boundary_gdf)
+        zoom_start = 16  # Closer zoom for boundary
     else:
         center = [gdf.geometry.y.mean(), gdf.geometry.x.mean()]
+        zoom_start = 12
 
-    m = folium.Map(location=center, zoom_start=12)
+    m = folium.Map(location=center, zoom_start=zoom_start)
 
     # Add boundary polygon if provided
     if boundary_gdf is not None:
